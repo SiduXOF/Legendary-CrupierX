@@ -1,5 +1,4 @@
 
-```html
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1621,24 +1620,56 @@
     }));
     document.getElementById('w-spin-btn').addEventListener('click', () => WheelGame.spin());
 
-    /* 7. TRAGAPERRAS DE MEMES FIJOS (64-BIT RNG · 1 : 4.000.000.000) */
+    /* 7. TRAGAPERRAS DE MEMES FIJOS (64-BIT RNG · MULTI-FORMATO WEBP/PNG/JPG) */
     const MEME_SYMBOLS = Object.freeze([
-      { id: 'meme1', code: 'MEME 01', name: 'NPC Básico',   rarity: 'Común',      path: './memes/meme1.webp', mult: 8,       probLabel: '1 entre 15',            count: 266666667n },
-      { id: 'meme2', code: 'MEME 02', name: 'Stonks',       rarity: 'Frecuente',  path: './memes/meme2.webp', mult: 20,      probLabel: '1 entre 100',           count: 40000000n },
-      { id: 'meme3', code: 'MEME 03', name: 'Doge Clásico', rarity: 'Poco Común', path: './memes/meme3.webp', mult: 100,     probLabel: '1 entre 1.000',         count: 4000000n },
-      { id: 'meme4', code: 'MEME 04', name: 'Pepe Dorado',  rarity: 'Raro',       path: './memes/meme4.webp', mult: 2500,    probLabel: '1 entre 50.000',        count: 80000n },
-      { id: 'meme5', code: 'MEME 05', name: 'Chad Supremo', rarity: 'Épico',      path: './memes/meme5.webp', mult: 25000,   probLabel: '1 entre 2.000.000',     count: 2000n },
-      { id: 'meme6', code: 'MEME 06', name: 'Singularidad', rarity: 'Mítico',     path: './memes/meme6.webp', mult: 1000000, probLabel: '1 entre 4.000.000.000', count: 1n }
+      { id: 'meme1', code: 'MEME 01', name: 'NPC Básico',   rarity: 'Común',      mult: 8,       probLabel: '1 entre 15',            count: 266666667n },
+      { id: 'meme2', code: 'MEME 02', name: 'Stonks',       rarity: 'Frecuente',  mult: 20,      probLabel: '1 entre 100',           count: 40000000n },
+      { id: 'meme3', code: 'MEME 03', name: 'Doge Clásico', rarity: 'Poco Común', mult: 100,     probLabel: '1 entre 1.000',         count: 4000000n },
+      { id: 'meme4', code: 'MEME 04', name: 'Pepe Dorado',  rarity: 'Raro',       mult: 2500,    probLabel: '1 entre 50.000',        count: 80000n },
+      { id: 'meme5', code: 'MEME 05', name: 'Chad Supremo', rarity: 'Épico',      mult: 25000,   probLabel: '1 entre 2.000.000',     count: 2000n },
+      { id: 'meme6', code: 'MEME 06', name: 'Singularidad', rarity: 'Mítico',     mult: 1000000, probLabel: '1 entre 4.000.000.000', count: 1n }
     ]);
+
+    const MEME_EXTS = ['.webp', '.png', '.jpg', '.jpeg'];
+    const RESOLVED_MEME_SRC = new Map();
 
     function makeMemePlaceholderSVG(code, accent = false) {
       const stroke = accent ? '#10B981' : '#27272F', txtColor = accent ? '#10B981' : '#8E8E98';
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#18181C"/><rect x="12" y="12" width="176" height="176" rx="14" fill="none" stroke="${stroke}" stroke-width="3"/><circle cx="100" cy="84" r="24" fill="none" stroke="${txtColor}" stroke-width="2.5"/><path d="M68 134h64" stroke="${txtColor}" stroke-width="2.5" stroke-linecap="round"/><text x="100" y="164" fill="${txtColor}" font-family="Inter, sans-serif" font-size="16" font-weight="700" text-anchor="middle">${code}</text></svg>`;
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
+
     function applyMemeImg(imgEl, symbol) {
-      imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = makeMemePlaceholderSVG(symbol.code, symbol.id === 'meme6'); };
-      imgEl.src = symbol.path; imgEl.alt = symbol.name;
+      imgEl.alt = symbol.name;
+      imgEl.dataset.memeId = symbol.id;
+      if (RESOLVED_MEME_SRC.has(symbol.id)) {
+        imgEl.onload = null;
+        imgEl.onerror = () => {
+          imgEl.onerror = null;
+          imgEl.src = makeMemePlaceholderSVG(symbol.code, symbol.id === 'meme6');
+        };
+        imgEl.src = RESOLVED_MEME_SRC.get(symbol.id);
+        return;
+      }
+      let idx = 0;
+      const base = `./memes/${symbol.id}`;
+      imgEl.onload = () => {
+        if (imgEl.dataset.memeId === symbol.id && !imgEl.src.startsWith('data:')) {
+          RESOLVED_MEME_SRC.set(symbol.id, imgEl.src);
+        }
+      };
+      imgEl.onerror = () => {
+        if (imgEl.dataset.memeId !== symbol.id) return;
+        if (idx < MEME_EXTS.length) {
+          imgEl.src = base + MEME_EXTS[idx++];
+        } else {
+          imgEl.onerror = null;
+          const fallback = makeMemePlaceholderSVG(symbol.code, symbol.id === 'meme6');
+          RESOLVED_MEME_SRC.set(symbol.id, fallback);
+          imgEl.src = fallback;
+        }
+      };
+      imgEl.src = base + MEME_EXTS[idx++];
     }
 
     const SlotsGame = {
@@ -1735,4 +1766,3 @@
   </script>
 </body>
 </html>
-```
